@@ -1708,9 +1708,9 @@
   try {
     if (window.__mlive) return; window.__mlive = 1;
     if (!/(^|\.)github\.io$/.test(location.hostname)) return; // chỉ đếm trên web thật, không đếm khi chạy thử trên máy
-    var me0 = document.currentScript && document.currentScript.src || '', mm = /\/(toeic|cam|summary-new|summary-old)\/(?:docs\/)?(?:assets|shared)\/ui\.js/.exec(me0.split('?')[0]);
+    var me0 = document.currentScript && document.currentScript.src || '', mm = /\/(toeic|cam|summary-new|summary-old|summary-thpt)\/(?:docs\/)?(?:assets|shared)\/ui\.js/.exec(me0.split('?')[0]);
     if (!mm) return;
-    var SITE = mm[1], SITES = ['toeic', 'cam', 'summary-new', 'summary-old'], NAME = { toeic: 'TOEIC ETS', cam: 'IELTS Cam', 'summary-new': 'TOEIC Pre (mới)', 'summary-old': 'TOEIC Pre (cũ)' };
+    var SITE = mm[1], SITES = ['toeic', 'cam', 'summary-new', 'summary-old', 'summary-thpt'], NAME = { toeic: 'TOEIC ETS', cam: 'IELTS Cam', 'summary-new': 'TOEIC Pre (mới)', 'summary-old': 'TOEIC Pre (cũ)', 'summary-thpt': 'THPT lớp MIX' };
     var SDK = 'https://www.gstatic.com/firebasejs/10.12.2/', DBURL = 'https://minto-english-default-rtdb.asia-southeast1.firebasedatabase.app';
     var CFG = { apiKey: 'AIzaSyA7LEweMPy4tSjjR_An_KZaGXSzGI2nQv4', authDomain: 'minto-english.firebaseapp.com', databaseURL: DBURL, projectId: 'minto-english', messagingSenderId: '160119750089', appId: '1:160119750089:web:aac59cf8b1f577c035bc18' };
     var FRESH = 180000, STALE = 900000, PATH = location.pathname;
@@ -1718,7 +1718,7 @@
     var base = (PATH.split('/').pop() || '').replace(/\.html$/, '');
     var KIND = EXAM ? 'test' : (!base || base === 'index') ? 'home' : /^summary/.test(SITE) ? 'lesson' : (base.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20) || 'page');
     var TEACHER = false;
-    try { TEACHER = /[?&]gv(=|&|$)/.test(location.search) || localStorage.getItem('summaryNew.gv') === '1' || localStorage.getItem('summaryOld.gv') === '1'; } catch (e) {}
+    try { TEACHER = /[?&]gv(=|&|$)/.test(location.search) || localStorage.getItem('summaryNew.gv') === '1' || localStorage.getItem('summaryOld.gv') === '1' || localStorage.getItem('mix.gv') === '1'; } catch (e) {}
     var ID = '';
     try { ID = sessionStorage.getItem('mlive.id') || ''; } catch (e) {}
     if (!/^[A-Za-z0-9_-]{16}$/.test(ID)) {
@@ -1789,6 +1789,7 @@
     // mã lớp (chỉ web Tóm tắt): gửi kèm để thầy xem bạn nào thuộc lớp nào; nếu máy chủ không nhận trường mới thì gửi lại như cũ
     function lopNow() {
       if (!/^summary/.test(SITE)) return '';
+      if (SITE === 'summary-thpt') return 'THPT-MIX';
       try { var c = window.SN && window.SN.current && window.SN.current(); if (c && c.ma) return clip(c.ma, 24); } catch (e) {}
       try { return clip(localStorage.getItem((SITE === 'summary-new' ? 'summaryNew' : 'summaryOld') + '.lop') || '', 24); } catch (e) { return ''; }
     }
