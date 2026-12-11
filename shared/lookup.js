@@ -110,6 +110,31 @@
   var PICK = (window.CSS && CSS.highlights && window.Highlight) ? new Highlight() : null;
   if (PICK) CSS.highlights.set('cam-pick', PICK);
   var pop = document.createElement('div'); pop.className = 'vpop'; pop.hidden = true; document.body.appendChild(pop);
+  // ---- Từ điển Minto: thêm nghĩa chi tiết theo loại từ + link mở trang từ điển (cùng tên miền, tải khi cần) ----
+  var MDX = 'https://mangomint1805.github.io/minto-dictionary/', MDC = {};
+  var MDPOS = { noun: 'n', verb: 'v', adjective: 'adj', adverb: 'adv', preposition: 'prep', conjunction: 'conj', pronoun: 'pron', determiner: 'det', exclamation: 'excl', 'phrasal verb': 'phr v', 'modal verb': 'modal', number: 'num' };
+  (function () { var st = document.createElement('style'); st.textContent = '.vpop .mdx{margin-top:6px}.vpop .mdx .me{margin:3px 0;font-size:13.5px}.vpop .mdx .me b{color:#a8691a;font-size:12px;margin-right:5px}.vpop .mdx .ip{color:#666e7a;font-size:12.5px;margin-left:4px}.vpop .mdx .g{font:700 10.5px/1 "IBM Plex Sans",sans-serif;letter-spacing:.04em;color:#7a4a12;background:#f6e7cf;border-radius:4px;padding:2px 4px;margin-right:4px;vertical-align:1px}.vpop a.mdl{display:inline-block;margin-top:7px;font-weight:600;font-size:13px;color:#6b4410}html[data-theme=dark] .vpop .mdx .g{background:#3b2d1b;color:#f0c787}html[data-theme=dark] .vpop a.mdl{color:#f0c787}'; document.head.appendChild(st); })();
+  function mdEnrich(head, place) {
+    pop.setAttribute('data-md', head);
+    var put = function (d) {
+      if (pop.hidden || pop.getAttribute('data-md') !== head || pop.querySelector('.mdx')) return;
+      var box = document.createElement('div'); box.className = 'mdx';
+      if (d && d.entries) {
+        var het = d.entries.some(function (e) { return e.us; });
+        box.innerHTML = d.entries.slice(0, 4).map(function (e) {
+          return '<div class="me"><b>' + esc(MDPOS[e.pos] || e.pos) + '</b>' + (het ? '<span class="ip">' + esc(e.us || d.us) + '</span> ' : '') + e.senses.slice(0, 2).map(function (s) { return '<span class="g">' + esc(s.gw) + '</span>' + esc(s.vi); }).join('; ') + '</div>';
+        }).join('');
+        [].forEach.call(pop.querySelectorAll('.d'), function (x) { x.style.display = 'none'; });
+        var srcEl = pop.querySelector('.src'); if (srcEl) srcEl.textContent = 'Từ điển Minto English';
+      }
+      box.innerHTML += '<a class="mdl" href="' + MDX + '?w=' + encodeURIComponent(head) + '" target="_blank" rel="noopener">📖 ' + (d ? 'Xem đủ nghĩa, ví dụ, cấu trúc' : 'Tra trong Từ điển Minto') + ' →</a>';
+      var ref = pop.querySelector('.acts,.facts,.src'); if (ref) pop.insertBefore(box, ref); else pop.appendChild(box);
+      if (place) place();
+    };
+    if (head in MDC) return put(MDC[head]);
+    if (!window.fetch) return put(null);
+    fetch(MDX + 'data/w/' + encodeURIComponent(head) + '.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { MDC[head] = d; put(d); }, function () { put(null); });
+  }
   var au = new Audio();
   function voice() { try { var v = (JSON.parse(localStorage.getItem('summaryNew.fc.voice')) || {}).v || ''; return v.indexOf('f:') === 0 ? v.slice(2) : 'us-f'; } catch (e) { return 'us-f'; } }
   function say(en) {
@@ -153,11 +178,14 @@
       }
       try { localStorage.setItem('vocab.cards', JSON.stringify(C)); } catch (e) {}
     };
-    var rc = r.getBoundingClientRect();
-    var left = Math.max(8, Math.min(window.innerWidth - pop.offsetWidth - 8, rc.left));
-    var top = rc.bottom + 8 + window.scrollY;
-    if (rc.bottom + pop.offsetHeight + 16 > window.innerHeight) top = rc.top - pop.offsetHeight - 8 + window.scrollY;
-    pop.style.left = left + 'px'; pop.style.top = top + 'px';
+    function place() {
+      var rc = r.getBoundingClientRect();
+      var left = Math.max(8, Math.min(window.innerWidth - pop.offsetWidth - 8, rc.left));
+      var top = rc.bottom + 8 + window.scrollY;
+      if (rc.bottom + pop.offsetHeight + 16 > window.innerHeight) top = rc.top - pop.offsetHeight - 8 + window.scrollY;
+      pop.style.left = left + 'px'; pop.style.top = top + 'px';
+    }
+    place(); mdEnrich(f ? f.w : word.toLowerCase(), place);
   }
   function wordAt(n, o) {
     if (!n || n.nodeType !== 3) return null;
